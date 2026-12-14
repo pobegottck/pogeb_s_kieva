@@ -1,664 +1,389 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Survival: Kyiv</title>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Survival: Kyiv — Шаг 2</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: system-ui, sans-serif; color: #fff; }
-  #app { position: fixed; inset: 0; }
-  #menu {
-    position: fixed; inset: 0; z-index: 20;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-    background: rgba(0,0,0,0.85);
-  }
-  #menu h1 { font-size: 2.2rem; letter-spacing: 2px; }
-  #menu p { opacity: 0.7; font-size: 0.9rem; max-width: 460px; text-align: center; }
-  #menu button {
-    padding: 12px 32px; font-size: 1rem; border: 0; border-radius: 8px;
-    background: #2d7ef7; color: #fff; cursor: pointer;
-  }
-  #menu button:hover { background: #1a5fd0; }
-  #hud {
-    position: fixed; left: 16px; bottom: 16px; z-index: 10;
-    font-size: 0.9rem; line-height: 1.4; text-shadow: 0 1px 2px #000;
-    pointer-events: none;
-  }
-  #crosshair {
-    position: fixed; left: 50%; top: 50%; z-index: 10;
-    width: 6px; height: 6px; margin: -3px 0 0 -3px;
-    border-radius: 50%; background: rgba(255,255,255,0.8);
-    pointer-events: none;
-  }
-  #prompt {
-    position: fixed; left: 50%; top: 58%; transform: translateX(-50%);
-    z-index: 10; padding: 8px 14px; border-radius: 8px;
-    background: rgba(0,0,0,0.6); font-size: 0.95rem;
-    display: none; pointer-events: none;
-  }
-  #toast {
-    position: fixed; left: 50%; top: 20%; transform: translateX(-50%);
-    z-index: 10; padding: 10px 18px; border-radius: 8px;
-    background: rgba(0,0,0,0.75); font-size: 1rem;
-    opacity: 0; transition: opacity 0.3s; pointer-events: none;
-  }
-  #dialog {
-    position: fixed; left: 50%; bottom: 10%; transform: translateX(-50%);
-    z-index: 15; width: min(640px, 92vw);
-    padding: 20px 24px; border-radius: 12px;
-    background: rgba(10,12,18,0.92); border: 1px solid #2d7ef7;
-    display: none;
-  }
-  #dialog .who { font-size: 0.85rem; opacity: 0.7; margin-bottom: 6px; }
-  #dialog .text { font-size: 1.05rem; line-height: 1.4; margin-bottom: 16px; }
-  #dialog .choices { display: flex; gap: 12px; flex-wrap: wrap; }
-  #dialog .choices button {
-    padding: 10px 20px; font-size: 0.95rem; border: 0; border-radius: 8px;
-    background: #2d7ef7; color: #fff; cursor: pointer;
-  }
-  #dialog .choices button:hover { background: #1a5fd0; }
-  #dialog .choices button.no { background: #555; }
-  #dialog .choices button.no:hover { background: #444; }
-  #overlay {
-    position: fixed; inset: 0; z-index: 18; display: none;
-    align-items: center; justify-content: center; flex-direction: column; gap: 16px;
-    background: rgba(0,0,0,0.85); text-align: center; padding: 24px;
-  }
-  #overlay h2 { font-size: 1.6rem; }
-  #overlay p { opacity: 0.8; max-width: 520px; line-height: 1.5; }
-  #overlay button {
-    padding: 12px 28px; font-size: 1rem; border: 0; border-radius: 8px;
-    background: #2d7ef7; color: #fff; cursor: pointer;
-  }
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:system-ui,sans-serif;color:#fff}
+#app{position:fixed;inset:0}
+#menu{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(0,0,0,.85)}
+#menu h1{font-size:2.2rem;letter-spacing:2px}
+#menu p{opacity:.7;font-size:.9rem;max-width:460px;text-align:center}
+#menu button{padding:12px 32px;font-size:1rem;border:0;border-radius:8px;background:#2d7ef7;color:#fff;cursor:pointer}
+#hud{position:fixed;left:16px;bottom:16px;z-index:10;font-size:.9rem;line-height:1.4;text-shadow:0 1px 2px #000;pointer-events:none}
+#crosshair{position:fixed;left:50%;top:50%;z-index:10;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.8);pointer-events:none}
+#prompt{position:fixed;left:50%;top:58%;transform:translateX(-50%);z-index:10;padding:8px 14px;border-radius:8px;background:rgba(0,0,0,.6);font-size:.95rem;display:none;pointer-events:none}
+#toast{position:fixed;left:50%;top:20%;transform:translateX(-50%);z-index:10;padding:10px 18px;border-radius:8px;background:rgba(0,0,0,.75);font-size:1rem;opacity:0;transition:opacity .3s;pointer-events:none}
+#dialog{position:fixed;left:50%;bottom:10%;transform:translateX(-50%);z-index:15;width:min(640px,92vw);padding:20px 24px;border-radius:12px;background:rgba(10,12,18,.92);border:1px solid #2d7ef7;display:none}
+#dialog .who{font-size:.85rem;opacity:.7;margin-bottom:6px}
+#dialog .text{font-size:1.05rem;line-height:1.4;margin-bottom:16px}
+#dialog .choices{display:flex;gap:12px;flex-wrap:wrap}
+#dialog button,#overlay button{padding:10px 20px;font-size:.95rem;border:0;border-radius:8px;background:#2d7ef7;color:#fff;cursor:pointer}
+#dialog button.no{background:#555}
+#overlay{position:fixed;inset:0;z-index:18;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:rgba(0,0,0,.85);text-align:center;padding:24px}
+#overlay h2{font-size:1.6rem}
+#overlay p{opacity:.8;max-width:520px;line-height:1.5}
+#ov-choices{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 </style>
 </head>
 <body>
-  <div id="app"></div>
+<div id="app"></div>
 
-  <div id="menu">
-    <h1>SURVIVAL: KYIV</h1>
-    <p>Шаг 2 — улица, магазин, дни, сосед, выбор. WASD — ходьба, мышь — обзор, E — взаимодействие, Esc — курсор.</p>
-    <button id="btn-start">Начать</button>
-  </div>
+<div id="menu">
+  <h1>SURVIVAL: KYIV</h1>
+  <p>Шаг 2 — улица, магазин, дни, сосед, выбор. WASD — ходьба, мышь — обзор, E — взаимодействие, Esc — курсор.</p>
+  <button id="btn-start">Начать</button>
+</div>
 
-  <div id="crosshair" style="display:none"></div>
-  <div id="hud" style="display:none"></div>
-  <div id="prompt"></div>
-  <div id="toast"></div>
+<div id="crosshair" style="display:none"></div>
+<div id="hud" style="display:none"></div>
+<div id="prompt"></div>
+<div id="toast"></div>
 
-  <div id="dialog">
-    <div class="who" id="dlg-who"></div>
-    <div class="text" id="dlg-text"></div>
-    <div class="choices" id="dlg-choices"></div>
-  </div>
+<div id="dialog">
+  <div class="who" id="dlg-who"></div>
+  <div class="text" id="dlg-text"></div>
+  <div class="choices" id="dlg-choices"></div>
+</div>
 
-  <div id="overlay">
-    <h2 id="ov-title"></h2>
-    <p id="ov-text"></p>
-    <div id="ov-choices" style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;"></div>
-  </div>
+<div id="overlay">
+  <h2 id="ov-title"></h2>
+  <p id="ov-text"></p>
+  <div id="ov-choices"></div>
+</div>
 
 <script type="importmap">
-{
-  "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
-  }
-}
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
 </script>
 
 <script type="module">
 import * as THREE from 'three';
 
-// ===================== БАЗА =====================
-const app = document.getElementById('app');
-const menu = document.getElementById('menu');
-const hud = document.getElementById('hud');
-const promptEl = document.getElementById('prompt');
-const toastEl = document.getElementById('toast');
-const crosshair = document.getElementById('crosshair');
-const dialogEl = document.getElementById('dialog');
-const dlgWho = document.getElementById('dlg-who');
-const dlgText = document.getElementById('dlg-text');
-const dlgChoices = document.getElementById('dlg-choices');
-const overlayEl = document.getElementById('overlay');
-const ovTitle = document.getElementById('ov-title');
-const ovText = document.getElementById('ov-text');
-const ovChoices = document.getElementById('ov-choices');
+const app=document.getElementById('app'),menu=document.getElementById('menu'),hud=document.getElementById('hud'),
+promptEl=document.getElementById('prompt'),toastEl=document.getElementById('toast'),crosshair=document.getElementById('crosshair'),
+dialogEl=document.getElementById('dialog'),dlgWho=document.getElementById('dlg-who'),dlgText=document.getElementById('dlg-text'),
+dlgChoices=document.getElementById('dlg-choices'),overlayEl=document.getElementById('overlay'),ovTitle=document.getElementById('ov-title'),
+ovText=document.getElementById('ov-text'),ovChoices=document.getElementById('ov-choices');
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b0d12);
-scene.fog = new THREE.Fog(0x0b0d12, 12, 60);
-
-const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 300);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0b0d12);
+scene.fog=new THREE.Fog(0x0b0d12,12,60);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.05,300);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
 app.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,0.35));
 
-scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+const state={started:false,scene:'apartment',hasBackpack:false,inventory:{food:0,bandage:0,map:false},day:1,
+neighborStage:'none',neighborChoice:null,mapSpawned:false,route:null,yaw:0,pitch:0,keys:{},interactables:[],lockInput:false};
 
-// ===================== СОСТОЯНИЕ =====================
-const state = {
-  started: false,
-  scene: 'apartment', // apartment | street | shop
-  hasBackpack: false,
-  inventory: { food: 0, bandage: 0, map: false },
-  day: 1,
-  neighborStage: 'none', // none | coming | choice | taken | gone
-  neighborChoice: null,  // 'yes' | 'no'
-  yaw: 0,
-  pitch: 0,
-  keys: {},
-  interactables: [],
-  lockInput: false,
-};
+const lamp=new THREE.PointLight(0xffd9a0,30,12,2);
+lamp.position.set(0,2.4,0);lamp.castShadow=true;scene.add(lamp);
 
-// ===================== СВЕТ =====================
-const lamp = new THREE.PointLight(0xffd9a0, 30, 12, 2);
-lamp.position.set(0, 2.4, 0);
-lamp.castShadow = true;
-scene.add(lamp);
+function addBox(g,w,h,d,x,y,z,mat,o={}){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=o.castShadow!==false;m.receiveShadow=o.receiveShadow!==false;g.add(m);return m;}
 
-// ===================== ХЕЛПЕРЫ =====================
-function addBox(group, w, h, d, x, y, z, mat, opts = {}) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  m.position.set(x, y, z);
-  m.castShadow = opts.castShadow !== false;
-  m.receiveShadow = opts.receiveShadow !== false;
-  group.add(m);
-  return m;
-}
-
-// ===================== КВАРТИРА =====================
-const apartment = new THREE.Group();
-scene.add(apartment);
-
-const wallMat = new THREE.MeshStandardMaterial({ color: 0x4a4a52, roughness: 0.9 });
-const floorMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.8 });
-const ceilMat  = new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.95 });
-
-const W = 6, H = 2.8, D = 6;
-addBox(apartment, W, 0.1, D, 0, -0.05, 0, floorMat);
-addBox(apartment, W, 0.1, D, 0, H + 0.05, 0, ceilMat);
-addBox(apartment, W, H, 0.1, 0, H/2, -D/2, wallMat);
-addBox(apartment, W, H, 0.1, 0, H/2,  D/2, wallMat);
-addBox(apartment, 0.1, H, D, -W/2, H/2, 0, wallMat);
-addBox(apartment, 0.1, H, D,  W/2, H/2, 0, wallMat);
+// ===== КВАРТИРА =====
+const apartment=new THREE.Group();scene.add(apartment);
+const wallMat=new THREE.MeshStandardMaterial({color:0x4a4a52,roughness:.9});
+const floorMat=new THREE.MeshStandardMaterial({color:0x2a2a2e,roughness:.8});
+const ceilMat=new THREE.MeshStandardMaterial({color:0x3a3a40,roughness:.95});
+const W=6,H=2.8,D=6;
+addBox(apartment,W,.1,D,0,-.05,0,floorMat);
+addBox(apartment,W,.1,D,0,H+.05,0,ceilMat);
+addBox(apartment,W,H,.1,0,H/2,-D/2,wallMat);
+addBox(apartment,W,H,.1,0,H/2,D/2,wallMat);
+addBox(apartment,.1,H,D,-W/2,H/2,0,wallMat);
+addBox(apartment,.1,H,D,W/2,H/2,0,wallMat);
 
 // кровать
-const bedMat = new THREE.MeshStandardMaterial({ color: 0x3b4a6b, roughness: 0.9 });
-addBox(apartment, 1.2, 0.4, 2.0, -W/2 + 1.0, 0.2, -1.2, bedMat);
-addBox(apartment, 1.2, 0.15, 2.0, -W/2 + 1.0, 0.5, -1.2, new THREE.MeshStandardMaterial({ color: 0x9aa6c4 }));
-addBox(apartment, 0.8, 0.15, 0.4, -W/2 + 1.0, 0.65, -2.0, new THREE.MeshStandardMaterial({ color: 0xdddddd }));
+const bedMat=new THREE.MeshStandardMaterial({color:0x3b4a6b,roughness:.9});
+addBox(apartment,1.2,.4,2,-W/2+1,.2,-1.2,bedMat);
+addBox(apartment,1.2,.15,2,-W/2+1,.5,-1.2,new THREE.MeshStandardMaterial({color:0x9aa6c4}));
+addBox(apartment,.8,.15,.4,-W/2+1,.65,-2,new THREE.MeshStandardMaterial({color:0xdddddd}));
 
 // стол
-const tableMat = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.8 });
-addBox(apartment, 1.6, 0.08, 0.8, 1.4, 0.85, 1.8, tableMat);
-addBox(apartment, 0.08, 0.85, 0.08, 0.65, 0.42, 1.45, tableMat);
-addBox(apartment, 0.08, 0.85, 0.08, 2.15, 0.42, 1.45, tableMat);
-addBox(apartment, 0.08, 0.85, 0.08, 0.65, 0.42, 2.15, tableMat);
-addBox(apartment, 0.08, 0.85, 0.08, 2.15, 0.42, 2.15, tableMat);
+const tableMat=new THREE.MeshStandardMaterial({color:0x5a4632,roughness:.8});
+addBox(apartment,1.6,.08,.8,1.4,.85,1.8,tableMat);
+addBox(apartment,.08,.85,.08,.65,.42,1.45,tableMat);
+addBox(apartment,.08,.85,.08,2.15,.42,1.45,tableMat);
+addBox(apartment,.08,.85,.08,.65,.42,2.15,tableMat);
+addBox(apartment,.08,.85,.08,2.15,.42,2.15,tableMat);
 
-// дверь (выход на улицу)
-const doorMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.7 });
-const doorApt = addBox(apartment, 1.0, 2.1, 0.12, 0.0, 1.05, D/2 - 0.02, doorMat);
-doorApt.userData.interact = 'aptDoor';
-state.interactables.push(doorApt);
+// дверь на улицу
+const doorApt=addBox(apartment,1.0,2.1,.12,0,1.05,D/2-.02,new THREE.MeshStandardMaterial({color:0x6b4a2a,roughness:.7}));
+doorApt.userData.interact='aptDoor';state.interactables.push(doorApt);
 
-// рюкзак (исправлено — на полу перед кроватью)
-const backpack = new THREE.Group();
-const bpBody = new THREE.Mesh(
-  new THREE.BoxGeometry(0.45, 0.55, 0.25),
-  new THREE.MeshStandardMaterial({ color: 0x2f5d3a, roughness: 0.9 })
-);
-bpBody.castShadow = true;
-backpack.add(bpBody);
-const bpPocket = new THREE.Mesh(
-  new THREE.BoxGeometry(0.3, 0.22, 0.08),
-  new THREE.MeshStandardMaterial({ color: 0x254a2e, roughness: 0.9 })
-);
-bpPocket.position.set(0, -0.1, 0.15);
-backpack.add(bpPocket);
-backpack.position.set(-W/2 + 1.0, 0.28, 0.25);
-backpack.rotation.y = Math.PI;
-backpack.userData.interact = 'backpack';
-apartment.add(backpack);
-state.interactables.push(backpack);
+// РЮКЗАК — на полу перед кроватью, не утоплен
+const backpack=new THREE.Group();
+const bpBody=new THREE.Mesh(new THREE.BoxGeometry(.45,.55,.25),new THREE.MeshStandardMaterial({color:0x3f8f4f,roughness:.9}));
+bpBody.castShadow=true;backpack.add(bpBody);
+const bpPocket=new THREE.Mesh(new THREE.BoxGeometry(.3,.22,.08),new THREE.MeshStandardMaterial({color:0x2f6f3a,roughness:.9}));
+bpPocket.position.set(0,-.1,.15);backpack.add(bpPocket);
+backpack.position.set(-W/2+1,0.30,0.45);   // y=0.30: низ рюкзака над полом
+backpack.rotation.y=Math.PI;
+backpack.userData.interact='backpack';
+apartment.add(backpack);state.interactables.push(backpack);
 
-// сосед (появляется в квартире на 3-й день)
-const neighbor = new THREE.Group();
-const nBody = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.28, 0.32, 1.2, 12),
-  new THREE.MeshStandardMaterial({ color: 0x5a5f6b, roughness: 0.9 })
-);
-nBody.position.y = 0.9;
-nBody.castShadow = true;
-neighbor.add(nBody);
-const nHead = new THREE.Mesh(
-  new THREE.SphereGeometry(0.22, 16, 16),
-  new THREE.MeshStandardMaterial({ color: 0xc9a27a, roughness: 0.8 })
-);
-nHead.position.y = 1.75;
-nHead.castShadow = true;
-neighbor.add(nHead);
-neighbor.position.set(0.6, 0, 0.6);
-neighbor.visible = false;
-neighbor.userData.interact = 'neighbor';
-apartment.add(neighbor);
+// сосед
+const neighbor=new THREE.Group();
+const nBody=new THREE.Mesh(new THREE.CylinderGeometry(.28,.32,1.2,12),new THREE.MeshStandardMaterial({color:0x5a5f6b,roughness:.9}));
+nBody.position.y=.9;nBody.castShadow=true;neighbor.add(nBody);
+const nHead=new THREE.Mesh(new THREE.SphereGeometry(.22,16,16),new THREE.MeshStandardMaterial({color:0xc9a27a,roughness:.8}));
+nHead.position.y=1.75;nHead.castShadow=true;neighbor.add(nHead);
+neighbor.position.set(.6,0,.6);neighbor.visible=false;neighbor.userData.interact='neighbor';
+apartment.add(neighbor);state.interactables.push(neighbor);
 
-// ===================== УЛИЦА =====================
-const street = new THREE.Group();
-street.visible = false;
-scene.add(street);
+// ===== УЛИЦА =====
+const street=new THREE.Group();street.visible=false;scene.add(street);
+const streetGround=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x1c1c1f,roughness:1}));
+streetGround.rotation.x=-Math.PI/2;streetGround.receiveShadow=true;street.add(streetGround);
+const streetLight=new THREE.DirectionalLight(0x8899bb,.5);streetLight.position.set(-8,14,6);street.add(streetLight);
 
-const streetGround = new THREE.Mesh(
-  new THREE.PlaneGeometry(60, 60),
-  new THREE.MeshStandardMaterial({ color: 0x1c1c1f, roughness: 1 })
-);
-streetGround.rotation.x = -Math.PI / 2;
-streetGround.receiveShadow = true;
-street.add(streetGround);
-
-const streetLight = new THREE.DirectionalLight(0x8899bb, 0.5);
-streetLight.position.set(-8, 14, 6);
-street.add(streetLight);
-
-// здания по периметру
-const bldMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.95 });
-const bldPositions = [
-  [-14, -10, 6, 12, 6],
-  [-6, -14, 5, 9, 6],
-  [ 10, -12, 6, 14, 7],
-  [ 16,  -2, 5, 8, 5],
-  [-16,   2, 5, 10, 6],
-];
-for (const [x, z, w, h, d] of bldPositions) {
-  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bldMat);
-  b.position.set(x, h/2, z);
-  b.castShadow = true; b.receiveShadow = true;
-  street.add(b);
+const bldMat=new THREE.MeshStandardMaterial({color:0x2a2a2e,roughness:.95});
+for(const [x,z,w,h,d] of [[-14,-10,6,12,6],[-6,-14,5,9,6],[10,-12,6,14,7],[16,-2,5,8,5],[-16,2,5,10,6]]){
+  const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),bldMat);b.position.set(x,h/2,z);b.castShadow=true;b.receiveShadow=true;street.add(b);
 }
 
-// подъезд (дверь домой) — у стартовой точки
-const homeDoorMat = new THREE.MeshStandardMaterial({ color: 0x4a5a6a, roughness: 0.7 });
-const homeDoor = addBox(street, 1.2, 2.2, 0.15, 0, 1.1, 9.5, homeDoorMat);
-homeDoor.userData.interact = 'homeDoor';
-state.interactables.push(homeDoor);
+// дверь домой
+const homeDoor=addBox(street,1.2,2.2,.15,0,1.1,9.5,new THREE.MeshStandardMaterial({color:0x4a5a6a,roughness:.7}));
+homeDoor.userData.interact='homeDoor';state.interactables.push(homeDoor);
 
-// магазин — отдельное здание с дверью
-const shopGroup = new THREE.Group();
-shopGroup.position.set(10, 0, -2);
-street.add(shopGroup);
-const shopBody = addBox(shopGroup, 7, 4, 5, 0, 2, 0, new THREE.MeshStandardMaterial({ color: 0x33383f, roughness: 0.9 }));
-const shopDoorMat = new THREE.MeshStandardMaterial({ color: 0x8a6a2a, roughness: 0.6 });
-const shopDoor = addBox(shopGroup, 1.2, 2.2, 0.15, 0, 1.1, 2.55, shopDoorMat);
-shopDoor.userData.interact = 'shopDoor';
-state.interactables.push(shopDoor);
+// магазин снаружи
+const shopGroup=new THREE.Group();shopGroup.position.set(10,0,-2);street.add(shopGroup);
+addBox(shopGroup,7,4,5,0,2,0,new THREE.MeshStandardMaterial({color:0x33383f,roughness:.9}));
+const shopDoor=addBox(shopGroup,1.2,2.2,.15,0,1.1,2.55,new THREE.MeshStandardMaterial({color:0x8a6a2a,roughness:.6}));
+shopDoor.userData.interact='shopDoor';state.interactables.push(shopDoor);
+const sign=new THREE.Mesh(new THREE.BoxGeometry(3,.5,.1),new THREE.MeshStandardMaterial({color:0xffcc33,emissive:0xffaa00,emissiveIntensity:1.2}));
+sign.position.set(0,3.4,2.62);shopGroup.add(sign);
 
-// вывеска магазина (светящаяся полоса)
-const sign = new THREE.Mesh(
-  new THREE.BoxGeometry(3, 0.5, 0.1),
-  new THREE.MeshStandardMaterial({ color: 0xffcc33, emissive: 0xffaa00, emissiveIntensity: 1.2 })
-);
-sign.position.set(0, 3.4, 2.62);
-shopGroup.add(sign);
+// ===== МАГАЗИН ВНУТРИ =====
+const shop=new THREE.Group();shop.visible=false;scene.add(shop);
+const shopW=8,shopH=3.2,shopD=8;
+const shopWallMat=new THREE.MeshStandardMaterial({color:0x3a3f47,roughness:.9});
+const shopFloorMat=new THREE.MeshStandardMaterial({color:0x24272c,roughness:.8});
+addBox(shop,shopW,.1,shopD,0,-.05,0,shopFloorMat);
+addBox(shop,shopW,.1,shopD,0,shopH+.05,0,shopWallMat);
+addBox(shop,shopW,shopH,.1,0,shopH/2,-shopD/2,shopWallMat);
+addBox(shop,shopW,shopH,.1,0,shopH/2,shopD/2,shopWallMat);
+addBox(shop,.1,shopH,shopD,-shopW/2,shopH/2,0,shopWallMat);
+addBox(shop,.1,shopH,shopD,shopW/2,shopH/2,0,shopWallMat);
+const shopLamp=new THREE.PointLight(0xffffff,20,14,2);shopLamp.position.set(0,2.8,0);shop.add(shopLamp);
 
-// ===================== МАГАЗИН (интерьер) =====================
-const shop = new THREE.Group();
-shop.visible = false;
-scene.add(shop);
+const shelfMat=new THREE.MeshStandardMaterial({color:0x555a60,roughness:.8});
+for(let i=0;i<3;i++)addBox(shop,2.4,.1,.6,-2.4,.8+i*.7,-shopD/2+.8,shelfMat);
 
-const shopW = 8, shopH = 3.2, shopD = 8;
-const shopWallMat = new THREE.MeshStandardMaterial({ color: 0x3a3f47, roughness: 0.9 });
-const shopFloorMat = new THREE.MeshStandardMaterial({ color: 0x24272c, roughness: 0.8 });
-addBox(shop, shopW, 0.1, shopD, 0, -0.05, 0, shopFloorMat);
-addBox(shop, shopW, 0.1, shopD, 0, shopH + 0.05, 0, shopWallMat);
-addBox(shop, shopW, shopH, 0.1, 0, shopH/2, -shopD/2, shopWallMat);
-addBox(shop, shopW, shopH, 0.1, 0, shopH/2,  shopD/2, shopWallMat);
-addBox(shop, 0.1, shopH, shopD, -shopW/2, shopH/2, 0, shopWallMat);
-addBox(shop, 0.1, shopH, shopD,  shopW/2, shopH/2, 0, shopWallMat);
-
-const shopLamp = new THREE.PointLight(0xffffff, 20, 14, 2);
-shopLamp.position.set(0, 2.8, 0);
-shop.add(shopLamp);
-
-// полки
-const shelfMat = new THREE.MeshStandardMaterial({ color: 0x555a60, roughness: 0.8 });
-for (let i = 0; i < 3; i++) {
-  addBox(shop, 2.4, 0.1, 0.6, -2.4, 0.8 + i * 0.7, -shopD/2 + 0.8, shelfMat);
+const itemMatFood=new THREE.MeshStandardMaterial({color:0xd9a441,roughness:.7});
+const itemMatBand=new THREE.MeshStandardMaterial({color:0xe8e8e8,roughness:.7});
+function makePickup(kind,x,y,z){
+  const g=new THREE.Group();
+  const m=new THREE.Mesh(kind==='food'?new THREE.BoxGeometry(.25,.18,.18):new THREE.CylinderGeometry(.12,.12,.12,12),kind==='food'?itemMatFood:itemMatBand);
+  m.castShadow=true;g.add(m);g.position.set(x,y,z);g.userData.interact='pickup';g.userData.kind=kind;
+  shop.add(g);state.interactables.push(g);
 }
+makePickup('food',-2.4,1.6,-shopD/2+.8);
+makePickup('food',-2.0,1.6,-shopD/2+.8);
+makePickup('bandage',-1.6,1.6,-shopD/2+.8);
+makePickup('bandage',-1.2,1.6,-shopD/2+.8);
 
-// предметы: еда и бинты
-const itemMatFood = new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.7 });
-const itemMatBand = new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.7 });
+const shopExitDoor=addBox(shop,1.2,2.2,.15,0,1.1,shopD/2-.05,new THREE.MeshStandardMaterial({color:0x6b4a2a,roughness:.7}));
+shopExitDoor.userData.interact='shopExit';state.interactables.push(shopExitDoor);
 
-function makePickup(kind, x, y, z) {
-  const g = new THREE.Group();
-  const m = new THREE.Mesh(
-    kind === 'food' ? new THREE.BoxGeometry(0.25, 0.18, 0.18) : new THREE.CylinderGeometry(0.12, 0.12, 0.12, 12),
-    kind === 'food' ? itemMatFood : itemMatBand
-  );
-  m.castShadow = true;
-  g.add(m);
-  g.position.set(x, y, z);
-  g.userData.interact = 'pickup';
-  g.userData.kind = kind;
-  shop.add(g);
-  state.interactables.push(g);
-  return g;
-}
-makePickup('food', -2.4, 1.6, -shopD/2 + 0.8);
-makePickup('food', -2.0, 1.6, -shopD/2 + 0.8);
-makePickup('bandage', -1.6, 1.6, -shopD/2 + 0.8);
-makePickup('bandage', -1.2, 1.6, -shopD/2 + 0.8);
-
-// дверь магазина (выход)
-const shopExitDoor = addBox(shop, 1.2, 2.2, 0.15, 0, 1.1, shopD/2 - 0.05, new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.7 }));
-shopExitDoor.userData.interact = 'shopExit';
-state.interactables.push(shopExitDoor);
-
-// ===================== ИГРОК =====================
-const player = {
-  pos: new THREE.Vector3(0, 1.7, 1.5),
-  speed: 4.0,
-  radius: 0.35,
-};
+// ===== ИГРОК =====
+const player={pos:new THREE.Vector3(0,1.7,1.5),speed:4,radius:.35};
 camera.position.copy(player.pos);
 
-// ===================== УПРАВЛЕНИЕ =====================
-addEventListener('keydown', e => {
-  state.keys[e.code] = true;
-  if (e.code === 'KeyE' && state.started && !state.lockInput) tryInteract();
+// ===== УПРАВЛЕНИЕ =====
+addEventListener('keydown',e=>{
+  state.keys[e.code]=true;
+  if(e.code==='KeyE'&&state.started&&!state.lockInput)tryInteract();
 });
-addEventListener('keyup', e => { state.keys[e.code] = false; });
-
-renderer.domElement.addEventListener('click', () => {
-  if (state.started && !state.lockInput) renderer.domElement.requestPointerLock();
+addEventListener('keyup',e=>{state.keys[e.code]=false;});
+renderer.domElement.addEventListener('click',()=>{
+  if(state.started&&!state.lockInput)renderer.domElement.requestPointerLock();
 });
-document.addEventListener('mousemove', e => {
-  if (document.pointerLockElement !== renderer.domElement) return;
-  const sens = 0.0022;
-  state.yaw   -= e.movementX * sens;
-  state.pitch -= e.movementY * sens;
-  state.pitch = Math.max(-Math.PI/2 + 0.05, Math.min(Math.PI/2 - 0.05, state.pitch));
+document.addEventListener('mousemove',e=>{
+  if(document.pointerLockElement!==renderer.domElement)return;
+  const s=.0022;state.yaw-=e.movementX*s;state.pitch-=e.movementY*s;
+  state.pitch=Math.max(-Math.PI/2+.05,Math.min(Math.PI/2-.05,state.pitch));
 });
 
-// ===================== ВЗАИМОДЕЙСТВИЕ =====================
-let currentTarget = null;
-
-function updateTarget() {
-  if (state.lockInput) { promptEl.style.display = 'none'; return; }
-  currentTarget = null;
-  let bestDist = 2.4;
-  const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir);
-
-  for (const obj of state.interactables) {
-    if (!obj.visible) continue;
-    if (obj.parent && !obj.parent.visible) continue;
-    const wp = new THREE.Vector3();
-    obj.getWorldPosition(wp);
-    const d = wp.distanceTo(camera.position);
-    if (d < bestDist) {
-      const toObj = wp.clone().sub(camera.position).normalize();
-      if (dir.dot(toObj) > 0.35) { bestDist = d; currentTarget = obj; }
+// ===== ВЗАИМОДЕЙСТВИЕ =====
+let currentTarget=null;
+function updateTarget(){
+  if(state.lockInput){promptEl.style.display='none';return;}
+  currentTarget=null;let best=2.4;
+  const dir=new THREE.Vector3();camera.getWorldDirection(dir);
+  for(const obj of state.interactables){
+    if(!obj.visible)continue;
+    if(obj.parent&&!obj.parent.visible)continue;
+    const wp=new THREE.Vector3();obj.getWorldPosition(wp);
+    const d=wp.distanceTo(camera.position);
+    if(d<best){
+      const to=wp.clone().sub(camera.position).normalize();
+      if(dir.dot(to)>.35){best=d;currentTarget=obj;}
     }
   }
-  if (currentTarget) {
-    promptEl.textContent = promptFor(currentTarget);
-    promptEl.style.display = 'block';
-  } else {
-    promptEl.style.display = 'none';
-  }
+  if(currentTarget){promptEl.textContent=promptFor(currentTarget);promptEl.style.display='block';}
+  else promptEl.style.display='none';
 }
-
-function promptFor(obj) {
-  const t = obj.userData.interact;
-  if (t === 'backpack') return '[E] Подобрать рюкзак';
-  if (t === 'aptDoor') return '[E] Выйти на улицу';
-  if (t === 'homeDoor') return '[E] Вернуться домой';
-  if (t === 'shopDoor') return '[E] Войти в магазин';
-  if (t === 'shopExit') return '[E] Выйти из магазина';
-  if (t === 'pickup') return obj.userData.kind === 'food' ? '[E] Взять еду' : '[E] Взять бинт';
-  if (t === 'neighbor') return '[E] Поговорить с соседом';
-  if (t === 'map') return '[E] Подобрать карту';
+function promptFor(obj){
+  const t=obj.userData.interact;
+  if(t==='backpack')return '[E] Подобрать рюкзак';
+  if(t==='aptDoor')return '[E] Выйти на улицу';
+  if(t==='homeDoor')return '[E] Вернуться домой';
+  if(t==='shopDoor')return '[E] Войти в магазин';
+  if(t==='shopExit')return '[E] Выйти из магазина';
+  if(t==='pickup')return obj.userData.kind==='food'?'[E] Взять еду':'[E] Взять бинт';
+  if(t==='neighbor')return '[E] Поговорить с соседом';
+  if(t==='map')return '[E] Подобрать карту';
   return '[E]';
 }
-
-function tryInteract() {
-  if (!currentTarget) return;
-  const t = currentTarget.userData.interact;
-
-  if (t === 'backpack') {
-    state.hasBackpack = true;
-    currentTarget.visible = false;
-    toast('Рюкзак подобран');
-    updateHud();
-  }
-  else if (t === 'aptDoor') {
-    if (!state.hasBackpack) { toast('Сначала возьми рюкзак'); return; }
-    goToStreet();
-  }
-  else if (t === 'homeDoor') {
-    // возврат домой → +1 день
-    goToApartment(true);
-  }
-  else if (t === 'shopDoor') {
-    goToShop();
-  }
-  else if (t === 'shopExit') {
-    goToStreet();
-  }
-  else if (t === 'pickup') {
-    const kind = currentTarget.userData.kind;
-    state.inventory[kind]++;
-    currentTarget.visible = false;
-    toast(kind === 'food' ? 'Взял еду' : 'Взял бинт');
-    updateHud();
-  }
-  else if (t === 'neighbor') {
-    if (state.neighborStage === 'choice') openNeighborDialog();
-    else toast('Сосед молчит');
-  }
-  else if (t === 'map') {
-    state.inventory.map = true;
-    currentTarget.visible = false;
-    toast('Карта подобрана');
-    updateHud();
-    showRouteChoice();
-  }
+function tryInteract(){
+  if(!currentTarget)return;
+  const t=currentTarget.userData.interact;
+  if(t==='backpack'){state.hasBackpack=true;currentTarget.visible=false;toast('Рюкзак подобран');updateHud();}
+  else if(t==='aptDoor'){if(!state.hasBackpack){toast('Сначала возьми рюкзак');return;}goToStreet();}
+  else if(t==='homeDoor'){goToApartment(true);}
+  else if(t==='shopDoor'){goToShop();}
+  else if(t==='shopExit'){goToStreet();}
+  else if(t==='pickup'){const k=currentTarget.userData.kind;state.inventory[k]++;currentTarget.visible=false;toast(k==='food'?'Взял еду':'Взял бинт');updateHud();}
+  else if(t==='neighbor'){if(state.neighborStage==='choice')openNeighborDialog();else toast('Сосед молчит');}
+  else if(t==='map'){state.inventory.map=true;currentTarget.visible=false;toast('Карта подобрана');updateHud();showRouteChoice();}
 }
 
-// ===================== ПЕРЕХОДЫ СЦЕН =====================
-function hideAllScenes() {
-  apartment.visible = false;
-  street.visible = false;
-  shop.visible = false;
-  lamp.intensity = 0;
+// ===== ПЕРЕХОДЫ =====
+function hideAllScenes(){apartment.visible=false;street.visible=false;shop.visible=false;lamp.intensity=0;}
+function goToApartment(advanceDay=false){
+  hideAllScenes();state.scene='apartment';apartment.visible=true;lamp.intensity=30;
+  player.pos.set(0,1.7,1.5);state.yaw=0;state.pitch=0;camera.position.copy(player.pos);
+  if(advanceDay){state.day++;toast(`День ${state.day}`);onNewDay();}
+  updateHud();
 }
-
-function goToApartment(advanceDay = false) {
-  hideAllScenes();
-  state.scene = 'apartment';
-  apartment.visible = true;
-  lamp.intensity = 30;
-  player.pos.set(0, 1.7, 1.5);
-  state.yaw = 0; state.pitch = 0;
-  camera.position.copy(player.pos);
-  if (advanceDay) {
-    state.day++;
-    toast(`День ${state.day}`);
-    onNewDay();
-  }
+function goToStreet(){
+  hideAllScenes();state.scene='street';street.visible=true;
+  player.pos.set(0,1.7,8);state.yaw=Math.PI;state.pitch=0;camera.position.copy(player.pos);
+  updateHud();
+}
+function goToShop(){
+  hideAllScenes();state.scene='shop';shop.visible=true;
+  player.pos.set(0,1.7,shopD/2-1);state.yaw=0;state.pitch=0;camera.position.copy(player.pos);
   updateHud();
 }
 
-function goToStreet() {
-  hideAllScenes();
-  state.scene = 'street';
-  street.visible = true;
-  player.pos.set(0, 1.7, 8);
-  state.yaw = Math.PI; state.pitch = 0;
-  camera.position.copy(player.pos);
-  updateHud();
-}
-
-function goToShop() {
-  hideAllScenes();
-  state.scene = 'shop';
-  shop.visible = true;
-  player.pos.set(0, 1.7, shopD/2 - 1.0);
-  state.yaw = 0; state.pitch = 0;
-  camera.position.copy(player.pos);
-  updateHud();
-}
-
-// ===================== ДНИ И СОСЕД =====================
-function onNewDay() {
-  // После 2-го дня (день 3) приходит сосед
-  if (state.day >= 3 && state.neighborStage === 'none') {
-    state.neighborStage = 'choice';
-    neighbor.visible = true;
-    toast('В дверь стучат...');
+// ===== ДНИ И СОСЕД =====
+function onNewDay(){
+  if(state.day>=3&&state.neighborStage==='none'){
+    state.neighborStage='choice';neighbor.visible=true;toast('В дверь стучат...');
   }
-  // Если выбрали "нет" — на следующий день соседа увозят
-  if (state.neighborChoice === 'no' && state.day >= 4 && state.neighborStage !== 'gone') {
-    state.neighborStage = 'gone';
-    neighbor.visible = false;
+  if(state.neighborChoice==='no'&&state.day>=4&&state.neighborStage!=='gone'){
+    state.neighborStage='gone';neighbor.visible=false;
     toast('Соседа увезли...');
   }
 }
-
-function openNeighborDialog() {
-  state.lockInput = true;
-  document.exitPointerLock();
-  dialogEl.style.display = 'block';
-  dlgWho.textContent = 'Сосед';
-  dlgText.textContent = '— Слушай... обстановка такая. Ты со мной или нет? Уходить надо.';
-  dlgChoices.innerHTML = '';
-  const yes = document.createElement('button');
-  yes.textContent = 'Да, идём';
-  yes.onclick = () => { closeDialog(); onNeighborYes(); };
-  const no = document.createElement('button');
-  no.textContent = 'Нет, остаюсь';
-  no.className = 'no';
-  no.onclick = () => { closeDialog(); onNeighborNo(); };
-  dlgChoices.appendChild(yes);
-  dlgChoices.appendChild(no);
+function openNeighborDialog(){
+  state.lockInput=true;document.exitPointerLock();
+  dialogEl.style.display='block';dlgWho.textContent='Сосед';
+  dlgText.textContent='— Слушай... обстановка такая. Ты со мной или нет? Уходить надо.';
+  dlgChoices.innerHTML='';
+  const yes=document.createElement('button');yes.textContent='Да, идём';yes.onclick=()=>{closeDialog();onNeighborYes();};
+  const no=document.createElement('button');no.textContent='Нет, остаюсь';no.className='no';no.onclick=()=>{closeDialog();onNeighborNo();};
+  dlgChoices.appendChild(yes);dlgChoices.appendChild(no);
 }
-
-function closeDialog() {
-  dialogEl.style.display = 'none';
-  state.lockInput = false;
-  if (state.started) renderer.domElement.requestPointerLock();
+function closeDialog(){
+  dialogEl.style.display='none';state.lockInput=false;
+  if(state.started)renderer.domElement.requestPointerLock();
 }
-
-function onNeighborYes() {
-  state.neighborChoice = 'yes';
-  state.neighborStage = 'coming';
-  neighbor.visible = false;
+function onNeighborYes(){
+  state.neighborChoice='yes';state.neighborStage='coming';neighbor.visible=false;
   toast('— Щас, только вещи заберу. Жду на улице.');
-  // Через 2 секунды — сцена на улице
-  setTimeout(() => {
+  setTimeout(()=>{
     goToStreet();
-    // Сосед у подъезда, но его «пакуют»
-    showOverlay(
-      'У подъезда',
-      'Ты выходишь из подъезда. Соседа уже пакуют в бусик ТЦК и увозят. На месте остаётся карта.',
-      [{ text: 'Понять', onClick: () => { hideOverlay(); spawnMap(); } }]
-    );
-  }, 2000);
+    showOverlay('У подъезда','Ты выходишь из подъезда. Соседа уже пакуют в бусик ТЦК и увозят. На месте остаётся карта.',
+      [{text:'Понять',onClick:()=>{hideOverlay();spawnMap();}}]);
+  },1500);
 }
-
-function onNeighborNo() {
-  state.neighborChoice = 'no';
-  state.neighborStage = 'coming';
-  neighbor.visible = false;
+function onNeighborNo(){
+  state.neighborChoice='no';state.neighborStage='coming';neighbor.visible=false;
   toast('— Ну, как знаешь.');
-  // Следующий день — соседа увозят (см. onNewDay)
 }
-
-function spawnMap() {
-  // карта лежит на улице у подъезда
-  if (state.mapSpawned) return;
-  state.mapSpawned = true;
-  const mapObj = new THREE.Group();
-  const paper = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.5, 0.7),
-    new THREE.MeshStandardMaterial({ color: 0xe8e0c8, roughness: 0.9, side: THREE.DoubleSide })
-  );
-  paper.rotation.x = -Math.PI/2;
-  paper.position.y = 0.02;
-  mapObj.add(paper);
-  mapObj.position.set(1.2, 0.05, 7.5);
-  mapObj.userData.interact = 'map';
-  street.add(mapObj);
-  state.interactables.push(mapObj);
+function spawnMap(){
+  if(state.mapSpawned)return;state.mapSpawned=true;
+  const mapObj=new THREE.Group();
+  const paper=new THREE.Mesh(new THREE.PlaneGeometry(.5,.7),new THREE.MeshStandardMaterial({color:0xe8e0c8,roughness:.9,side:THREE.DoubleSide}));
+  paper.rotation.x=-Math.PI/2;paper.position.y=.02;mapObj.add(paper);
+  mapObj.position.set(1.2,.05,7.5);mapObj.userData.interact='map';
+  street.add(mapObj);state.interactables.push(mapObj);
   toast('На земле лежит карта');
 }
 
-// ===================== ВЫБОР НАПРАВЛЕНИЯ =====================
-function showRouteChoice() {
-  state.lockInput = true;
-  document.exitPointerLock();
-  showOverlay(
-    'Куда идти?',
-    'Карта показывает три направления. Куда ты направишься?',
-    [
-      { text: 'В Россию', onClick: () => chooseRoute('russia') },
-      { text: 'В Беларусь', onClick: () => chooseRoute('belarus') },
-      { text: 'В Польшу', onClick: () => chooseRoute('poland') },
-    ]
-  );
+// ===== ВЫБОР НАПРАВЛЕНИЯ =====
+function showRouteChoice(){
+  state.lockInput=true;document.exitPointerLock();
+  showOverlay('Куда идти?','Карта показывает три направления. Куда ты направишься?',[
+    {text:'В Россию',onClick:()=>chooseRoute('russia')},
+    {text:'В Беларусь',onClick:()=>chooseRoute('belarus')},
+    {text:'В Польшу',onClick:()=>chooseRoute('poland')}
+  ]);
+}
+function chooseRoute(r){
+  state.route=r;hideOverlay();
+  const names={russia:'Россия',belarus:'Беларусь',poland:'Польша'};
+  showOverlay('Акт 2',`Ты выбрал направление: ${names[r]}. Путь начинается... (следующий шаг — дорога, ТЦК-бусик, дроны)`,
+    [{text:'Продолжить',onClick:()=>{hideOverlay();state.lockInput=false;if(state.started)renderer.domElement.requestPointerLock();}}]);
 }
 
-function chooseRoute(route) {
-  state.route = route;
-  hideOverlay();
-  // Пока заглушка — Акт 2 будет дальше
-  const names = { russia: 'Россия', belarus: 'Беларусь', poland: 'Польша' };
-  showOverlay(
-    'Акт 2',
-    `Ты выбрал направление: ${names[route]}. Путь начинается... (следующий шаг — дорога, ТЦК-бусик, дроны)`,
-    [{ text: 'Продолжить', onClick: () => { hideOverlay(); } }]
-  );
-  state.lockInput = false;
-  if (state.started) renderer.domElement.requestPointerLock();
+// ===== ОВЕРЛЕЙ =====
+function showOverlay(title,text,choices){
+  ovTitle.textContent=title;ovText.textContent=text;ovChoices.innerHTML='';
+  for(const c of choices){const b=document.createElement('button');b.textContent=c.text;b.onclick=c.onClick;ovChoices.appendChild(b);}
+  overlayEl.style.display='flex';document.exitPointerLock();
+}
+function hideOverlay(){overlayEl.style.display='none';}
+
+// ===== ТОСТ =====
+let toastTimer=null;
+function toast(t){toastEl.textContent=t;toastEl.style.opacity='1';clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.style.opacity='0',2600);}
+
+// ===== HUD =====
+function updateHud(){
+  const loc={apartment:'Квартира',street:'Улица',shop:'Магазин'}[state.scene];
+  hud.innerHTML=`Локация: ${loc}<br>День: ${state.day}<br>Рюкзак: ${state.hasBackpack?'да':'нет'}<br>Еда: ${state.inventory.food} | Бинты: ${state.inventory.bandage}`;
 }
 
-// ===================== ОВЕРЛЕЙ =====================
-function showOverlay(title, text, choices) {
-  ovTitle.textContent = title;
-  ovText.textContent = text;
-  ovChoices.innerHTML = '';
-  for (const c of choices) {
-    const b = document.createElement('button');
-    b.textContent = c.text;
-    b.onclick = c.onClick;
-    ovChoices.appendChild(b);
+// ===== ЦИКЛ =====
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.05);
+  if(state.started&&!state.lockInput){
+    const fwd=new THREE.Vector3(-Math.sin(state.yaw),0,-Math.cos(state.yaw));
+    const right=new THREE.Vector3(Math.cos(state.yaw),0,-Math.sin(state.yaw));
+    const mv=new THREE.Vector3();
+    if(state.keys['KeyW'])mv.add(fwd);
+    if(state.keys['KeyS'])mv.sub(fwd);
+    if(state.keys['KeyD'])mv.add(right);
+    if(state.keys['KeyA'])mv.sub(right);
+    if(mv.lengthSq()>0){mv.normalize().multiplyScalar(player.speed*dt);player.pos.add(mv);}
+    camera.position.copy(player.pos);
+    camera.quaternion.setFromEuler(new THREE.Euler(state.pitch,state.yaw,0,'YXZ'));
+    updateTarget();
   }
-  overlayEl.style.display = 'flex';
-  document.exitPointerLock();
+  renderer.render(scene,camera);
 }
-function hideOverlay() {
-  overlayEl.style.display = 'none';
-}
+animate();
 
-// ===================== ТОСТ =====================
-let toastTimer = null;
-function toast(text) {
-  toastEl.textContent = text;
-  toastEl.style.opacity = '1';
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 2600);
-}
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+});
 
-// ===================== HUD =====================
-function updateHud() {
-  const loc = { apartment: 'Квартира', street: 'Улица', shop: 'Магазин' }[state.scene];
-  hud.innerHTML =
-    `Локация: ${loc}<br>` +
-    `День: ${state.day}<br>` +
-    `Рюкзак: ${state.has
+document.getElementById('btn-start').onclick=()=>{
+  menu.style.display='none';crosshair.style.display='block';hud.style.display='block';
+  state.started=true;updateHud();renderer.domElement.requestPointerLock();
+};
+</script>
+</body>
+</html>

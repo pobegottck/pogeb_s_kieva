@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Survival: Kyiv — Шаг 2</title>
+<title>Survival: Kyiv — Шаг 3</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:system-ui,sans-serif;color:#fff}
 #app{position:fixed;inset:0}
 #menu{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(0,0,0,.85)}
 #menu h1{font-size:2.2rem;letter-spacing:2px}
-#menu p{opacity:.7;font-size:.9rem;max-width:460px;text-align:center}
+#menu p{opacity:.7;font-size:.9rem;max-width:480px;text-align:center}
 #menu button{padding:12px 32px;font-size:1rem;border:0;border-radius:8px;background:#2d7ef7;color:#fff;cursor:pointer}
-#hud{position:fixed;left:16px;bottom:16px;z-index:10;font-size:.9rem;line-height:1.4;text-shadow:0 1px 2px #000;pointer-events:none}
+#hud{position:fixed;left:16px;bottom:16px;z-index:10;font-size:.9rem;line-height:1.5;text-shadow:0 1px 2px #000;pointer-events:none}
 #crosshair{position:fixed;left:50%;top:50%;z-index:10;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.8);pointer-events:none}
 #prompt{position:fixed;left:50%;top:58%;transform:translateX(-50%);z-index:10;padding:8px 14px;border-radius:8px;background:rgba(0,0,0,.6);font-size:.95rem;display:none;pointer-events:none}
 #toast{position:fixed;left:50%;top:20%;transform:translateX(-50%);z-index:10;padding:10px 18px;border-radius:8px;background:rgba(0,0,0,.75);font-size:1rem;opacity:0;transition:opacity .3s;pointer-events:none}
@@ -24,8 +24,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:sys
 #dialog button.no{background:#555}
 #overlay{position:fixed;inset:0;z-index:18;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:rgba(0,0,0,.85);text-align:center;padding:24px}
 #overlay h2{font-size:1.6rem}
-#overlay p{opacity:.8;max-width:520px;line-height:1.5}
+#overlay p{opacity:.85;max-width:540px;line-height:1.5}
 #ov-choices{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#hpbar{position:fixed;left:16px;top:16px;z-index:10;width:200px;height:14px;background:rgba(0,0,0,.5);border-radius:7px;overflow:hidden}
+#hpfill{height:100%;width:100%;background:#4caf50;transition:width .2s}
+#alert{position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:10;padding:8px 16px;border-radius:8px;background:rgba(200,0,0,.85);font-size:.95rem;display:none}
 </style>
 </head>
 <body>
@@ -33,12 +36,14 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:sys
 
 <div id="menu">
   <h1>SURVIVAL: KYIV</h1>
-  <p>Шаг 2 — улица, магазин, дни, сосед, выбор. WASD — ходьба, мышь — обзор, E — взаимодействие, Esc — курсор.</p>
+  <p>Шаг 3 — Акт 2: дорога, ТЦК-бусик, дроны, здоровье. WASD — ходьба, мышь — обзор, E — взаимодействие, Q — бинт, Shift — рывок, Esc — курсор.</p>
   <button id="btn-start">Начать</button>
 </div>
 
 <div id="crosshair" style="display:none"></div>
 <div id="hud" style="display:none"></div>
+<div id="hpbar" style="display:none"><div id="hpfill"></div></div>
+<div id="alert"></div>
 <div id="prompt"></div>
 <div id="toast"></div>
 
@@ -65,21 +70,30 @@ const app=document.getElementById('app'),menu=document.getElementById('menu'),hu
 promptEl=document.getElementById('prompt'),toastEl=document.getElementById('toast'),crosshair=document.getElementById('crosshair'),
 dialogEl=document.getElementById('dialog'),dlgWho=document.getElementById('dlg-who'),dlgText=document.getElementById('dlg-text'),
 dlgChoices=document.getElementById('dlg-choices'),overlayEl=document.getElementById('overlay'),ovTitle=document.getElementById('ov-title'),
-ovText=document.getElementById('ov-text'),ovChoices=document.getElementById('ov-choices');
+ovText=document.getElementById('ov-text'),ovChoices=document.getElementById('ov-choices'),
+hpbar=document.getElementById('hpbar'),hpfill=document.getElementById('hpfill'),alertEl=document.getElementById('alert');
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x0b0d12);
-scene.fog=new THREE.Fog(0x0b0d12,12,60);
+scene.background=new THREE.Color(0x6b7a90);       // светлее небо
+scene.fog=new THREE.Fog(0x6b7a90, 20, 90);       // светлее и дальше туман
 const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.05,300);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;
 app.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0xffffff,0.35));
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
 
-const state={started:false,scene:'apartment',hasBackpack:false,inventory:{food:0,bandage:0,map:false},day:1,
-neighborStage:'none',neighborChoice:null,mapSpawned:false,route:null,yaw:0,pitch:0,keys:{},interactables:[],lockInput:false};
+const state={
+  started:false, scene:'apartment', hasBackpack:false,
+  inventory:{food:0,bandage:2,map:false},
+  day:1, neighborStage:'none', neighborChoice:null, mapSpawned:false, route:null,
+  yaw:0, pitch:0, keys:{}, interactables:[], lockInput:false,
+  hp:100, maxHp:100, injured:false,
+  act2:false, droneAlert:false, vanChase:false, safeZone:true,
+  stamina:100, dashCooldown:0,
+  dust:[],
+};
 
 const lamp=new THREE.PointLight(0xffd9a0,30,12,2);
 lamp.position.set(0,2.4,0);lamp.castShadow=true;scene.add(lamp);
@@ -117,14 +131,13 @@ addBox(apartment,.08,.85,.08,2.15,.42,2.15,tableMat);
 const doorApt=addBox(apartment,1.0,2.1,.12,0,1.05,D/2-.02,new THREE.MeshStandardMaterial({color:0x6b4a2a,roughness:.7}));
 doorApt.userData.interact='aptDoor';state.interactables.push(doorApt);
 
-// РЮКЗАК — на полу перед кроватью, не утоплен
+// рюкзак
 const backpack=new THREE.Group();
 const bpBody=new THREE.Mesh(new THREE.BoxGeometry(.45,.55,.25),new THREE.MeshStandardMaterial({color:0x3f8f4f,roughness:.9}));
 bpBody.castShadow=true;backpack.add(bpBody);
 const bpPocket=new THREE.Mesh(new THREE.BoxGeometry(.3,.22,.08),new THREE.MeshStandardMaterial({color:0x2f6f3a,roughness:.9}));
 bpPocket.position.set(0,-.1,.15);backpack.add(bpPocket);
-backpack.position.set(-W/2+1,0.30,0.45);   // y=0.30: низ рюкзака над полом
-backpack.rotation.y=Math.PI;
+backpack.position.set(-W/2+1,0.30,0.45);backpack.rotation.y=Math.PI;
 backpack.userData.interact='backpack';
 apartment.add(backpack);state.interactables.push(backpack);
 
@@ -137,13 +150,26 @@ nHead.position.y=1.75;nHead.castShadow=true;neighbor.add(nHead);
 neighbor.position.set(.6,0,.6);neighbor.visible=false;neighbor.userData.interact='neighbor';
 apartment.add(neighbor);state.interactables.push(neighbor);
 
-// ===== УЛИЦА =====
+// ===== УЛИЦА (светлее) =====
 const street=new THREE.Group();street.visible=false;scene.add(street);
-const streetGround=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x1c1c1f,roughness:1}));
+const streetGround=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshStandardMaterial({color:0x3a3f45,roughness:1}));
 streetGround.rotation.x=-Math.PI/2;streetGround.receiveShadow=true;street.add(streetGround);
-const streetLight=new THREE.DirectionalLight(0x8899bb,.5);streetLight.position.set(-8,14,6);street.add(streetLight);
 
-const bldMat=new THREE.MeshStandardMaterial({color:0x2a2a2e,roughness:.95});
+const streetLight=new THREE.DirectionalLight(0xfff2d8,1.1);
+streetLight.position.set(-10,20,8);streetLight.castShadow=true;street.add(streetLight);
+
+// фонари
+const lampMat=new THREE.MeshStandardMaterial({color:0x333333});
+const bulbMat=new THREE.MeshStandardMaterial({color:0xffe0a0,emissive:0xffcc66,emissiveIntensity:1.5});
+for(const [x,z] of [[-8,4],[8,4],[-8,-6],[8,-6],[-12,10],[12,10]]){
+  addBox(street,0.15,4,0.15,x,2,z,lampMat);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.25,12,12),bulbMat);
+  bulb.position.set(x,4.2,z);street.add(bulb);
+  const pl=new THREE.PointLight(0xffcc88,10,12,2);
+  pl.position.set(x,4,z);street.add(pl);
+}
+
+const bldMat=new THREE.MeshStandardMaterial({color:0x4a4f57,roughness:.95});
 for(const [x,z,w,h,d] of [[-14,-10,6,12,6],[-6,-14,5,9,6],[10,-12,6,14,7],[16,-2,5,8,5],[-16,2,5,10,6]]){
   const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),bldMat);b.position.set(x,h/2,z);b.castShadow=true;b.receiveShadow=true;street.add(b);
 }
@@ -154,7 +180,7 @@ homeDoor.userData.interact='homeDoor';state.interactables.push(homeDoor);
 
 // магазин снаружи
 const shopGroup=new THREE.Group();shopGroup.position.set(10,0,-2);street.add(shopGroup);
-addBox(shopGroup,7,4,5,0,2,0,new THREE.MeshStandardMaterial({color:0x33383f,roughness:.9}));
+addBox(shopGroup,7,4,5,0,2,0,new THREE.MeshStandardMaterial({color:0x4a5058,roughness:.9}));
 const shopDoor=addBox(shopGroup,1.2,2.2,.15,0,1.1,2.55,new THREE.MeshStandardMaterial({color:0x8a6a2a,roughness:.6}));
 shopDoor.userData.interact='shopDoor';state.interactables.push(shopDoor);
 const sign=new THREE.Mesh(new THREE.BoxGeometry(3,.5,.1),new THREE.MeshStandardMaterial({color:0xffcc33,emissive:0xffaa00,emissiveIntensity:1.2}));
@@ -192,14 +218,84 @@ makePickup('bandage',-1.2,1.6,-shopD/2+.8);
 const shopExitDoor=addBox(shop,1.2,2.2,.15,0,1.1,shopD/2-.05,new THREE.MeshStandardMaterial({color:0x6b4a2a,roughness:.7}));
 shopExitDoor.userData.interact='shopExit';state.interactables.push(shopExitDoor);
 
+// ===== АКТ 2: ДОРОГА, БУСИК, ДРОНЫ, ВОРОТА =====
+const act2=new THREE.Group();act2.visible=false;scene.add(act2);
+
+// дорога
+const road=new THREE.Mesh(new THREE.PlaneGeometry(8,120),new THREE.MeshStandardMaterial({color:0x555a60,roughness:.9}));
+road.rotation.x=-Math.PI/2;road.position.set(0,-0.01,-40);road.receiveShadow=true;act2.add(road);
+// разметка
+const lineMat=new THREE.MeshStandardMaterial({color:0xdddddd});
+for(let i=0;i<30;i++){
+  const l=new THREE.Mesh(new THREE.PlaneGeometry(0.3,2),lineMat);
+  l.rotation.x=-Math.PI/2;l.position.set(0,0.001,-2-i*4);act2.add(l);
+}
+// укрытия (ящики/бетон) вдоль дороги
+const coverMat=new THREE.MeshStandardMaterial({color:0x6b7078,roughness:.9});
+for(const [x,z] of [[-4,-10],[4,-16],[-4,-24],[4,-32],[-4,-40],[4,-48],[-4,-56],[4,-64]]){
+  addBox(act2,2.5,1.6,1.5,x,0.8,z,coverMat);
+}
+
+// бусик ТЦК
+const van=new THREE.Group();
+const vanBody=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.6,4.2),new THREE.MeshStandardMaterial({color:0x27408b,roughness:.7}));
+vanBody.position.y=1.0;vanBody.castShadow=true;van.add(vanBody);
+const vanCab=new THREE.Mesh(new THREE.BoxGeometry(2.1,1.0,1.4),new THREE.MeshStandardMaterial({color:0x1e326e,roughness:.7}));
+vanCab.position.set(0,0.9,2.3);vanCab.castShadow=true;van.add(vanCab);
+const vanWheelMat=new THREE.MeshStandardMaterial({color:0x111111});
+for(const [wx,wz] of [[-1.1,1.4],[1.1,1.4],[-1.1,-1.4],[1.1,-1.4]]){
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,0.3,12),vanWheelMat);
+  w.rotation.z=Math.PI/2;w.position.set(wx,0.4,wz);van.add(w);
+}
+const sirenMat=new THREE.MeshStandardMaterial({color:0xff3333,emissive:0xff0000,emissiveIntensity:2});
+const siren=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.2,0.3),sirenMat);
+siren.position.set(0,1.95,1.5);van.add(siren);
+const vanLight=new THREE.PointLight(0xff3333,15,10,2);
+vanLight.position.set(0,2.2,1.5);van.add(vanLight);
+van.position.set(0,0,0);act2.add(van);
+van.userData={dir:1, chase:false};
+
+// дрон-разведчик
+const scoutDrone=new THREE.Group();
+const sdBody=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.25,0.8),new THREE.MeshStandardMaterial({color:0x222222}));
+scoutDrone.add(sdBody);
+for(const [dx,dz] of [[-0.5,-0.5],[0.5,-0.5],[-0.5,0.5],[0.5,0.5]]){
+  const r=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.05,12),new THREE.MeshStandardMaterial({color:0x444444}));
+  r.position.set(dx,0.1,dz);scoutDrone.add(r);
+}
+const sdLight=new THREE.PointLight(0xffffff,8,12,2);
+sdLight.position.set(0,-0.3,0);scoutDrone.add(sdLight);
+scoutDrone.position.set(0,10,-20);act2.add(scoutDrone);
+
+// дрон-камикадзе
+const kamikaze=new THREE.Group();
+const kb=new THREE.Mesh(new THREE.ConeGeometry(0.3,0.9,8),new THREE.MeshStandardMaterial({color:0x552222}));
+kamikaze.add(kb);
+const kl=new THREE.PointLight(0xff0000,6,8,2);
+kl.position.set(0,0,0);kamikaze.add(kl);
+kamikaze.visible=false;act2.add(kamikaze);
+
+// ворота (цель)
+const gate=new THREE.Group();
+const gateMat=new THREE.MeshStandardMaterial({color:0x888888,roughness:.7});
+addBox(gate,0.5,3,0.5,-2.5,1.5,0,gateMat);
+addBox(gate,0.5,3,0.5, 2.5,1.5,0,gateMat);
+addBox(gate,5.5,0.5,0.5,0,3.0,0,gateMat);
+const gateSign=new THREE.Mesh(new THREE.BoxGeometry(3,0.6,0.1),new THREE.MeshStandardMaterial({color:0xffcc33,emissive:0xffaa00,emissiveIntensity:1.2}));
+gateSign.position.set(0,3.5,0);gate.add(gateSign);
+gate.position.set(0,0,-80);act2.add(gate);
+gate.userData.interact='gate';state.interactables.push(gate);
+
 // ===== ИГРОК =====
-const player={pos:new THREE.Vector3(0,1.7,1.5),speed:4,radius:.35};
+const player={pos:new THREE.Vector3(0,1.7,1.5),speed:4.5,radius:.35};
 camera.position.copy(player.pos);
 
 // ===== УПРАВЛЕНИЕ =====
 addEventListener('keydown',e=>{
   state.keys[e.code]=true;
   if(e.code==='KeyE'&&state.started&&!state.lockInput)tryInteract();
+  if(e.code==='KeyQ'&&state.started&&!state.lockInput)useBandage();
+  if(e.code==='ShiftLeft'&&state.started&&!state.lockInput)tryDash();
 });
 addEventListener('keyup',e=>{state.keys[e.code]=false;});
 renderer.domElement.addEventListener('click',()=>{
@@ -211,11 +307,28 @@ document.addEventListener('mousemove',e=>{
   state.pitch=Math.max(-Math.PI/2+.05,Math.min(Math.PI/2-.05,state.pitch));
 });
 
+function tryDash(){
+  if(state.dashCooldown>0)return;
+  state.dashCooldown=1.5;
+  const fwd=new THREE.Vector3(-Math.sin(state.yaw),0,-Math.cos(state.yaw));
+  player.pos.add(fwd.multiplyScalar(3));
+  toast('Рывок!');
+}
+function useBandage(){
+  if(state.inventory.bandage<=0){toast('Нет бинтов');return;}
+  if(state.hp>=state.maxHp){toast('Ты здоров');return;}
+  state.inventory.bandage--;
+  state.hp=Math.min(state.maxHp,state.hp+35);
+  state.injured=false;
+  toast('Перевязал рану (+35 HP)');
+  updateHud();
+}
+
 // ===== ВЗАИМОДЕЙСТВИЕ =====
 let currentTarget=null;
 function updateTarget(){
   if(state.lockInput){promptEl.style.display='none';return;}
-  currentTarget=null;let best=2.4;
+  currentTarget=null;let best=2.6;
   const dir=new THREE.Vector3();camera.getWorldDirection(dir);
   for(const obj of state.interactables){
     if(!obj.visible)continue;
@@ -240,6 +353,7 @@ function promptFor(obj){
   if(t==='pickup')return obj.userData.kind==='food'?'[E] Взять еду':'[E] Взять бинт';
   if(t==='neighbor')return '[E] Поговорить с соседом';
   if(t==='map')return '[E] Подобрать карту';
+  if(t==='gate')return '[E] Пройти через ворота';
   return '[E]';
 }
 function tryInteract(){
@@ -253,10 +367,11 @@ function tryInteract(){
   else if(t==='pickup'){const k=currentTarget.userData.kind;state.inventory[k]++;currentTarget.visible=false;toast(k==='food'?'Взял еду':'Взял бинт');updateHud();}
   else if(t==='neighbor'){if(state.neighborStage==='choice')openNeighborDialog();else toast('Сосед молчит');}
   else if(t==='map'){state.inventory.map=true;currentTarget.visible=false;toast('Карта подобрана');updateHud();showRouteChoice();}
+  else if(t==='gate'){finishAct2();}
 }
 
 // ===== ПЕРЕХОДЫ =====
-function hideAllScenes(){apartment.visible=false;street.visible=false;shop.visible=false;lamp.intensity=0;}
+function hideAllScenes(){apartment.visible=false;street.visible=false;shop.visible=false;act2.visible=false;lamp.intensity=0;}
 function goToApartment(advanceDay=false){
   hideAllScenes();state.scene='apartment';apartment.visible=true;lamp.intensity=30;
   player.pos.set(0,1.7,1.5);state.yaw=0;state.pitch=0;camera.position.copy(player.pos);
@@ -273,8 +388,14 @@ function goToShop(){
   player.pos.set(0,1.7,shopD/2-1);state.yaw=0;state.pitch=0;camera.position.copy(player.pos);
   updateHud();
 }
+function goToAct2(){
+  hideAllScenes();state.scene='act2';act2.visible=true;state.act2=true;state.safeZone=false;
+  player.pos.set(0,1.7,2);state.yaw=Math.PI;state.pitch=0;camera.position.copy(player.pos);
+  toast('Акт 2: путь начался. Осторожно — бусик и дроны.');
+  updateHud();
+}
 
-// ===== ДНИ И СОСЕД =====
+// ===== ДНИ, СОСЕД, КАРТА =====
 function onNewDay(){
   if(state.day>=3&&state.neighborStage==='none'){
     state.neighborStage='choice';neighbor.visible=true;toast('В дверь стучат...');
@@ -302,88 +423,4 @@ function onNeighborYes(){
   toast('— Щас, только вещи заберу. Жду на улице.');
   setTimeout(()=>{
     goToStreet();
-    showOverlay('У подъезда','Ты выходишь из подъезда. Соседа уже пакуют в бусик ТЦК и увозят. На месте остаётся карта.',
-      [{text:'Понять',onClick:()=>{hideOverlay();spawnMap();}}]);
-  },1500);
-}
-function onNeighborNo(){
-  state.neighborChoice='no';state.neighborStage='coming';neighbor.visible=false;
-  toast('— Ну, как знаешь.');
-}
-function spawnMap(){
-  if(state.mapSpawned)return;state.mapSpawned=true;
-  const mapObj=new THREE.Group();
-  const paper=new THREE.Mesh(new THREE.PlaneGeometry(.5,.7),new THREE.MeshStandardMaterial({color:0xe8e0c8,roughness:.9,side:THREE.DoubleSide}));
-  paper.rotation.x=-Math.PI/2;paper.position.y=.02;mapObj.add(paper);
-  mapObj.position.set(1.2,.05,7.5);mapObj.userData.interact='map';
-  street.add(mapObj);state.interactables.push(mapObj);
-  toast('На земле лежит карта');
-}
-
-// ===== ВЫБОР НАПРАВЛЕНИЯ =====
-function showRouteChoice(){
-  state.lockInput=true;document.exitPointerLock();
-  showOverlay('Куда идти?','Карта показывает три направления. Куда ты направишься?',[
-    {text:'В Россию',onClick:()=>chooseRoute('russia')},
-    {text:'В Беларусь',onClick:()=>chooseRoute('belarus')},
-    {text:'В Польшу',onClick:()=>chooseRoute('poland')}
-  ]);
-}
-function chooseRoute(r){
-  state.route=r;hideOverlay();
-  const names={russia:'Россия',belarus:'Беларусь',poland:'Польша'};
-  showOverlay('Акт 2',`Ты выбрал направление: ${names[r]}. Путь начинается... (следующий шаг — дорога, ТЦК-бусик, дроны)`,
-    [{text:'Продолжить',onClick:()=>{hideOverlay();state.lockInput=false;if(state.started)renderer.domElement.requestPointerLock();}}]);
-}
-
-// ===== ОВЕРЛЕЙ =====
-function showOverlay(title,text,choices){
-  ovTitle.textContent=title;ovText.textContent=text;ovChoices.innerHTML='';
-  for(const c of choices){const b=document.createElement('button');b.textContent=c.text;b.onclick=c.onClick;ovChoices.appendChild(b);}
-  overlayEl.style.display='flex';document.exitPointerLock();
-}
-function hideOverlay(){overlayEl.style.display='none';}
-
-// ===== ТОСТ =====
-let toastTimer=null;
-function toast(t){toastEl.textContent=t;toastEl.style.opacity='1';clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.style.opacity='0',2600);}
-
-// ===== HUD =====
-function updateHud(){
-  const loc={apartment:'Квартира',street:'Улица',shop:'Магазин'}[state.scene];
-  hud.innerHTML=`Локация: ${loc}<br>День: ${state.day}<br>Рюкзак: ${state.hasBackpack?'да':'нет'}<br>Еда: ${state.inventory.food} | Бинты: ${state.inventory.bandage}`;
-}
-
-// ===== ЦИКЛ =====
-const clock=new THREE.Clock();
-function animate(){
-  requestAnimationFrame(animate);
-  const dt=Math.min(clock.getDelta(),.05);
-  if(state.started&&!state.lockInput){
-    const fwd=new THREE.Vector3(-Math.sin(state.yaw),0,-Math.cos(state.yaw));
-    const right=new THREE.Vector3(Math.cos(state.yaw),0,-Math.sin(state.yaw));
-    const mv=new THREE.Vector3();
-    if(state.keys['KeyW'])mv.add(fwd);
-    if(state.keys['KeyS'])mv.sub(fwd);
-    if(state.keys['KeyD'])mv.add(right);
-    if(state.keys['KeyA'])mv.sub(right);
-    if(mv.lengthSq()>0){mv.normalize().multiplyScalar(player.speed*dt);player.pos.add(mv);}
-    camera.position.copy(player.pos);
-    camera.quaternion.setFromEuler(new THREE.Euler(state.pitch,state.yaw,0,'YXZ'));
-    updateTarget();
-  }
-  renderer.render(scene,camera);
-}
-animate();
-
-addEventListener('resize',()=>{
-  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
-});
-
-document.getElementById('btn-start').onclick=()=>{
-  menu.style.display='none';crosshair.style.display='block';hud.style.display='block';
-  state.started=true;updateHud();renderer.domElement.requestPointerLock();
-};
-</script>
-</body>
-</html>
+    showOverlay('У подъезда','Ты выходишь из подъезда

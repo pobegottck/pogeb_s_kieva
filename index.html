@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Survival: Kyiv</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: system-ui, sans-serif; color: #fff; }
+  #app { position: fixed; inset: 0; }
+  #menu {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    background: rgba(0,0,0,0.85);
+  }
+  #menu h1 { font-size: 2.2rem; letter-spacing: 2px; }
+  #menu p { opacity: 0.7; font-size: 0.9rem; max-width: 420px; text-align: center; }
+  #menu button {
+    padding: 12px 32px; font-size: 1rem; border: 0; border-radius: 8px;
+    background: #2d7ef7; color: #fff; cursor: pointer;
+  }
+  #menu button:hover { background: #1a5fd0; }
+  #hud {
+    position: fixed; left: 16px; bottom: 16px; z-index: 10;
+    font-size: 0.9rem; line-height: 1.4; text-shadow: 0 1px 2px #000;
+    pointer-events: none;
+  }
+  #crosshair {
+    position: fixed; left: 50%; top: 50%; z-index: 10;
+    width: 6px; height: 6px; margin: -3px 0 0 -3px;
+    border-radius: 50%; background: rgba(255,255,255,0.8);
+    pointer-events: none;
+  }
+  #prompt {
+    position: fixed; left: 50%; top: 58%; transform: translateX(-50%);
+    z-index: 10; padding: 8px 14px; border-radius: 8px;
+    background: rgba(0,0,0,0.6); font-size: 0.95rem;
+    display: none; pointer-events: none;
+  }
+  #toast {
+    position: fixed; left: 50%; top: 20%; transform: translateX(-50%);
+    z-index: 10; padding: 10px 18px; border-radius: 8px;
+    background: rgba(0,0,0,0.75); font-size: 1rem;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="menu">
+    <h1>SURVIVAL: KYIV</h1>
+    <p>Шаг 1 — квартира. WASD — ходьба, мышь — обзор, E — взаимодействие, Esc — освободить курсор.</p>
+    <button id="btn-start">Начать</button>
+  </div>
+
+  <div id="crosshair" style="display:none"></div>
+  <div id="hud" style="display:none"></div>
+  <div id="prompt"></div>
+  <div id="toast"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ===================== БАЗА =====================
+const app = document.getElementById('app');
+const menu = document.getElementById('menu');
+const hud = document.getElementById('hud');
+const promptEl = document.getElementById('prompt');
+const toastEl = document.getElementById('toast');
+const crosshair = document.getElementById('crosshair');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0d12);
+scene.fog = new THREE.Fog(0x0b0d12, 8, 40);
+
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 200);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+app.appendChild(renderer.domElement);
+
+// Свет
+scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+const lamp = new THREE.PointLight(0xffd9a0, 30, 12, 2);
+lamp.position.set(0, 2.4, 0);
+lamp.castShadow = true;
+scene.add(lamp);
+
+// ===================== СОСТОЯНИЕ =====================
+const state = {
+  started: false,
+  hasBackpack: false,
+  scene: 'apartment', // 'apartment' | 'street'
+  yaw: 0,
+  pitch: 0,
+  keys: {},
+  interactables: [],
+};
+
+// ===================== КВАРТИРА =====================
+const apartment = new THREE.Group();
+scene.add(apartment);
+
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x4a4a52, roughness: 0.9 });
+const floorMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.8 });
+const ceilMat  = new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.95 });
+
+function addBox(group, w, h, d, x, y, z, mat) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  group.add(m);
+  return m;
+}
+
+// Размеры комнаты
+const W = 6, H = 2.8, D = 6;
+// пол/потолок
+addBox(apartment, W, 0.1, D, 0, -0.05, 0, floorMat);
+addBox(apartment, W, 0.1, D, 0, H + 0.05, 0, ceilMat);
+// стены (толщина 0.1)
+addBox(apartment, W, H, 0.1, 0, H/2, -D/2, wallMat);
+addBox(apartment, W, H, 0.1, 0, H/2,  D/2, wallMat);
+addBox(apartment, 0.1, H, D, -W/2, H/2, 0, wallMat);
+addBox(apartment, 0.1, H, D,  W/2, H/2, 0, wallMat);
+
+// кровать
+const bedMat = new THREE.MeshStandardMaterial({ color: 0x3b4a6b, roughness: 0.9 });
+addBox(apartment, 1.2, 0.4, 2.0, -W/2 + 1.0, 0.2, -1.2, bedMat); // основание
+addBox(apartment, 1.2, 0.15, 2.0, -W/2 + 1.0, 0.5, -1.2, new THREE.MeshStandardMaterial({ color: 0x9aa6c4 })); // матрас
+addBox(apartment, 0.8, 0.15, 0.4, -W/2 + 1.0, 0.65, -2.0, new THREE.MeshStandardMaterial({ color: 0xdddddd })); // подушка
+
+// стол
+const tableMat = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.8 });
+addBox(apartment, 1.6, 0.08, 0.8, 1.4, 0.85, 1.8, tableMat);
+addBox(apartment, 0.08, 0.85, 0.08, 0.65, 0.42, 1.45, tableMat);
+addBox(apartment, 0.08, 0.85, 0.08, 2.15, 0.42, 1.45, tableMat);
+addBox(apartment, 0.08, 0.85, 0.08, 0.65, 0.42, 2.15, tableMat);
+addBox(apartment, 0.08, 0.85, 0.08, 2.15, 0.42, 2.15, tableMat);
+
+// дверь на стене +D/2 (юг). Выход на улицу
+const doorMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.7 });
+const door = addBox(apartment, 1.0, 2.1, 0.12, 0.0, 1.05, D/2 - 0.02, doorMat);
+door.userData.interact = 'door';
+state.interactables.push(door);
+
+// Рюкзак (на полу у кровати)
+const backpack = new THREE.Group();
+const bpBody = new THREE.Mesh(
+  new THREE.BoxGeometry(0.45, 0.55, 0.25),
+  new THREE.MeshStandardMaterial({ color: 0x2f5d3a, roughness: 0.9 })
+);
+bpBody.castShadow = true;
+backpack.add(bpBody);
+const bpPocket = new THREE.Mesh(
+  new THREE.BoxGeometry(0.3, 0.22, 0.08),
+  new THREE.MeshStandardMaterial({ color: 0x254a2e, roughness: 0.9 })
+);
+bpPocket.position.set(0, -0.1, 0.15);
+backpack.add(bpPocket);
+backpack.position.set(-W/2 + 1.0, 0.3, -0.2);
+backpack.userData.interact = 'backpack';
+apartment.add(backpack);
+state.interactables.push(backpack);
+
+// ===================== УЛИЦА (заглушка) =====================
+const street = new THREE.Group();
+street.visible = false;
+scene.add(street);
+
+const streetGround = new THREE.Mesh(
+  new THREE.PlaneGeometry(40, 40),
+  new THREE.MeshStandardMaterial({ color: 0x1c1c1f, roughness: 1 })
+);
+streetGround.rotation.x = -Math.PI / 2;
+streetGround.receiveShadow = true;
+street.add(streetGround);
+
+// пара коробок-зданий
+const bldMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.95 });
+for (let i = 0; i < 6; i++) {
+  const h = 6 + Math.random() * 10;
+  const b = new THREE.Mesh(new THREE.BoxGeometry(4, h, 4), bldMat);
+  b.position.set(-12 + i * 5, h/2, -12 - Math.random()*4);
+  b.castShadow = true; b.receiveShadow = true;
+  street.add(b);
+}
+const streetLight = new THREE.DirectionalLight(0x8899bb, 0.6);
+streetLight.position.set(-5, 10, 5);
+street.add(streetLight);
+
+// ===================== ИГРОК =====================
+const player = {
+  pos: new THREE.Vector3(0, 1.7, 1.5), // глаза
+  speed: 4.0,
+  radius: 0.35,
+};
+camera.position.copy(player.pos);
+
+// ===================== УПРАВЛЕНИЕ =====================
+function onKey(e, down) {
+  state.keys[e.code] = down;
+}
+addEventListener('keydown', e => {
+  onKey(e, true);
+  if (e.code === 'KeyE' && state.started) tryInteract();
+});
+addEventListener('keyup', e => onKey(e, false));
+
+// pointer lock
+renderer.domElement.addEventListener('click', () => {
+  if (state.started) renderer.domElement.requestPointerLock();
+});
+document.addEventListener('mousemove', e => {
+  if (document.pointerLockElement !== renderer.domElement) return;
+  const sens = 0.0022;
+  state.yaw   -= e.movementX * sens;
+  state.pitch -= e.movementY * sens;
+  state.pitch = Math.max(-Math.PI/2 + 0.05, Math.min(Math.PI/2 - 0.05, state.pitch));
+});
+
+// ===================== ВЗАИМОДЕЙСТВИЕ =====================
+let currentTarget = null;
+
+function updateTarget() {
+  currentTarget = null;
+  let bestDist = 2.2;
+  for (const obj of state.interactables) {
+    if (!obj.visible) continue;
+    const wp = new THREE.Vector3();
+    obj.getWorldPosition(wp);
+    const d = wp.distanceTo(camera.position);
+    if (d < bestDist) {
+      // проверка «смотрим ли примерно на объект»
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      const toObj = wp.clone().sub(camera.position).normalize();
+      const dot = dir.dot(toObj);
+      if (dot > 0.35) { bestDist = d; currentTarget = obj; }
+    }
+  }
+  if (currentTarget) {
+    const type = currentTarget.userData.interact;
+    promptEl.textContent = type === 'door' ? '[E] Выйти на улицу' : '[E] Подобрать рюкзак';
+    promptEl.style.display = 'block';
+  } else {
+    promptEl.style.display = 'none';
+  }
+}
+
+function tryInteract() {
+  if (!currentTarget) return;
+  const type = currentTarget.userData.interact;
+  if (type === 'backpack') {
+    state.hasBackpack = true;
+    currentTarget.visible = false;
+    toast('Рюкзак подобран');
+  } else if (type === 'door') {
+    if (!state.hasBackpack) {
+      toast('Сначала возьми рюкзак');
+      return;
+    }
+    goToStreet();
+  }
+}
+
+function goToStreet() {
+  state.scene = 'street';
+  apartment.visible = false;
+  street.visible = true;
+  player.pos.set(0, 1.7, 8);
+  state.yaw = Math.PI; // смотрим в город
+  state.pitch = 0;
+  camera.position.copy(player.pos);
+  toast('Ты вышел на улицу');
+  updateHud();
+}
+
+// ===================== ТОСТ =====================
+let toastTimer = null;
+function toast(text) {
+  toastEl.textContent = text;
+  toastEl.style.opacity = '1';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 2200);
+}
+
+// ===================== HUD =====================
+function updateHud() {
+  hud.innerHTML = `Локация: ${state.scene === 'apartment' ? 'Квартира' : 'Улица'}<br>Рюкзак: ${state.hasBackpack ? 'да' : 'нет'}`;
+}
+
+// ===================== ФИЗИКА / КОЛЛИЗИИ (простая) =====================
+// В квартире — стены комнаты. В улице — пока без коллизий (заглушка).
+function collideApartment(newPos) {
+  const halfW = W/2 - player.radius;
+  const halfD = D/2 - player.radius;
+  newPos.x = Math.max(-halfW, Math.min(halfW, newPos.x));
+  newPos.z = Math.max(-halfD, Math.min(halfD, newPos.z));
+}
+
+// ===================== ЦИКЛ =====================
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (state.started) {
+    // движение
+    const forward = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+    const right   = new THREE.Vector3( Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+    const move = new THREE.Vector3();
+    if (state.keys['KeyW']) move.add(forward);
+    if (state.keys['KeyS']) move.sub(forward);
+    if (state.keys['KeyD']) move.add(right);
+    if (state.keys['KeyA']) move.sub(right);
+    if (move.lengthSq() > 0) {
+      move.normalize().multiplyScalar(player.speed * dt);
+      const np = player.pos.clone().add(move);
+      if (state.scene === 'apartment') collideApartment(np);
+      player.pos.copy(np);
+    }
+
+    camera.position.copy(player.pos);
+    // ориентация
+    const euler = new THREE.Euler(state.pitch, state.yaw, 0, 'YXZ');
+    camera.quaternion.setFromEuler(euler);
+
+    updateTarget();
+  }
+
+  renderer.render(scene, camera);
+}
+animate();
+
+// ===================== РЕСАЙЗ =====================
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ===================== СТАРТ =====================
+document.getElementById('btn-start').onclick = () => {
+  menu.style.display = 'none';
+  crosshair.style.display = 'block';
+  hud.style.display = 'block';
+  state.started = true;
+  updateHud();
+  renderer.domElement.requestPointerLock();
+};
+
+// Esc — освободить курсор (браузер сам, но подстрахуемся)
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement !== renderer.domElement && state.started) {
+    // курсор освобождён — можно кликнуть снова, чтобы захватить
+  }
+});
+</script>
+</body>
+</html>
